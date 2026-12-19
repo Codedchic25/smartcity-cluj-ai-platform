@@ -97,7 +97,15 @@ flowchart LR
   The evaluator relies exclusively on `app/ai/prompts.yaml` and the Groq → Gemini router. The generator uses `qwen/qwen3.8-27b` for both generation and judging; the judge prompt receives only the generated response and the scenario's metric/threshold. All seven scenarios run deterministically in CLI/CI via `ThreadPoolExecutor(max_workers=1)` (configurable via `--scenarios` / `max_scenarios=3` in the About UI for free-tier token efficiency) with adaptive pacing from Groq rate-limit headers (`x-ratelimit-remaining-tokens` / `x-ratelimit-reset-tokens`, defaulting to `1.5s`). Transient HTTP 429 errors and empty payloads allow up to three retries using `Retry-After` or exponential backoff with jitter; exhausting Groq fallbacks triggers Gemini. Judge verdicts enforce a compact Pydantic-validated JSON schema (`faithfulness: int`, `passed: bool`, `max_tokens=40`, `temperature=0.0`), rate-limited runs are marked as skipped, and the mean faithfulness score is exported in `avg_faithfulness_score` and displayed on the About page. Scenario ordering and the JSON report contract remain compatible with GitHub Actions.
 
 * **Fast Architecture Verification (`pages/4_About.py`):**
-  The default verification mode uses independent execution strategies with `ThreadPoolExecutor` to run the full Pytest suite (`sys.executable -m pytest -q --disable-warnings` — **99 passing tests**, using an `autouse` `st.secrets` isolation fixture in `ai_tests/test_app_bootstrap.py`) and the **7 deterministic Native Guardrails** in parallel. This mode makes zero external API calls, reusing the latest available LLM report or displaying `Cached / Skipped (Fast Mode)` if none exists. Live evaluation runs only when the user explicitly checks **Include Live LLM Eval (uses API tokens)**, keeping default architecture verification fast and zero-cost.
+  In development environments with the `dev` dependency group installed, the default verification
+  mode uses independent execution strategies with `ThreadPoolExecutor` to run the full Pytest suite
+  (`sys.executable -m pytest -q --disable-warnings` — **99 passing tests**, using an `autouse`
+  `st.secrets` isolation fixture in `ai_tests/test_app_bootstrap.py`) and the **7 deterministic
+  Native Guardrails** in parallel. The production Docker image excludes development dependencies,
+  so Pytest is unavailable there. This mode makes zero external API calls, reusing the latest
+  available LLM report or displaying `Cached / Skipped (Fast Mode)` if none exists. Live evaluation
+  runs only when the user explicitly checks **Include Live LLM Eval (uses API tokens)**, keeping
+  default architecture verification fast and zero-cost.
 
 * **Modernized Layout Constraints:**
   To guarantee a clean visual experience, all buttons and page widgets strictly follow modern native Streamlit layout standards (`use_container_width=True` and stretch containers), eliminating legacy elements and console deprecation warnings.

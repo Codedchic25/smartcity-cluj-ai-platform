@@ -12,8 +12,10 @@ All environment operations must be performed exclusively using the high-speed `u
    ```bash
    git clone https://github.com/Codedchic25/smartcity-cluj-ai-platform.git
    cd smartcity-cluj-ai-platform
-   uv sync
+   uv sync --locked
    ```
+
+   To intentionally update dependency versions, run `uv lock` and commit the updated `uv.lock`.
 
 2. **Pre-Commit/Push Pipeline Verification:**
    Before pushing changes to the `main` branch (which automatically triggers the CI/CD pipeline), ensure that all unit tests, linters, and security evaluations pass cleanly:

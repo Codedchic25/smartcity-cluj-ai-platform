@@ -1,62 +1,59 @@
 # ============================================================================
-# STAGE 1 — Builder (Fast Python Dependency Installation Layer)
+# STAGE 1 — Builder (Caching dependențe + Instalare proiect din uv.lock)
 # ============================================================================
 FROM python:3.12-slim-bookworm AS builder
 
-# Prevent Python from writing pyc files and enable immediate stdout/stderr flushing
-ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1 \
-    UV_COMPILE_BYTECODE=1 \
+# Copiem binarul oficial uv direct din imaginea oficială Astral (mult mai rapid decât pip install uv)
+COPY --from=ghcr.io/astral-sh/uv:0.5.11 /uv /uvx /bin/
+
+ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy
 
 WORKDIR /workspace
 
-# Install the modern dependency manager 'uv' seamlessly
-RUN pip install --no-cache-dir uv==0.5.11
+# Etapa 1: Instalăm DOAR librăriile din uv.lock (pentru Docker Layer Cache)
+RUN --mount=type=cache,target=/root/.cache/uv \
+    --mount=type=bind,source=uv.lock,target=uv.lock \
+    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+    uv sync --frozen --no-dev --no-install-project
 
-# Copy only the dependency definition ledgers to maximize Docker caching efficiency
-COPY pyproject.toml uv.lock ./
+# Etapa 2: Copiem codul sursă al aplicației
+COPY . /workspace
 
-# Install project production dependencies using uv native system sync capabilities.
-# Excludes development groups (--no-dev) to minimize the final production footprint.
-RUN uv pip install --system --no-cache --no-dev .
+# Etapa 3: Sincronizăm proiectul peste librăriile deja aflate în cache
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --no-dev
 
 # ============================================================================
-# STAGE 2 — Production Layer (Stable, Light, and Secure Runtime Environment)
+# STAGE 2 — Production Layer (Mediu curat, ușor și sigur)
 # ============================================================================
 FROM python:3.12-slim-bookworm
 
 WORKDIR /workspace
 
-# Install minimal system utilities required for health monitoring, then purge apt caches
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Establish strict production environment variables for Streamlit and Python
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
+    PATH="/workspace/.venv/bin:$PATH" \
     STREAMLIT_SERVER_ADDRESS=0.0.0.0 \
     STREAMLIT_SERVER_PORT=8501 \
     STREAMLIT_SERVER_HEADLESS=true \
     STREAMLIT_BROWSER_GATHER_USAGE_STATS=false
 
-# Copy the pre-compiled packages and executable binaries from the builder stage
-COPY --from=builder /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
-COPY --from=builder /usr/local/bin /usr/local/bin
-
-# Copy the complete application codebase into the active execution workspace
+# Copiem din Builder doar mediul virtual izolat (.venv) și codul aplicației
+COPY --from=builder /workspace/.venv /workspace/.venv
 COPY . /workspace/
 
-# Expose the standard Streamlit communication port
 EXPOSE 8501
 
-# Validate production container operational readiness through structural health checks
 HEALTHCHECK --interval=30s \
     --timeout=10s \
     --start-period=30s \
     --retries=3 \
     CMD curl --fail http://localhost:8501/_stcore/health || exit 1
 
-# Execute database seeding protocol before launching the Streamlit interface engine
+# Pornim direct din .venv (datorită PATH="/workspace/.venv/bin:$PATH")
 CMD ["sh", "-c", "python seed_db.py && streamlit run main.py"]

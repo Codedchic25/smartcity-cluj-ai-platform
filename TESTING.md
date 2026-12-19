@@ -4,7 +4,7 @@ This document describes the test suite architecture and execution instructions f
 
 ## 🛠️ Testing Stack
 
-In accordance with the unified specifications in `pyproject.toml`, the test suite uses:
+The test and lint tools are declared in the `[dependency-groups].dev` group in `pyproject.toml`:
 - **`pytest`** (>= 8.0) — Primary testing and quality assertion framework.
 - **`pytest-json-report`** (>= 1.5) — Automated metric export plugin for unit tests.
 - **`pytest-asyncio`** (>= 1.4) — Concurrent execution engine for asynchronous loops.
@@ -16,6 +16,9 @@ In accordance with the unified specifications in `pyproject.toml`, the test suit
 All test commands must be executed from the project root using the `uv` package manager:
 
 ```bash
+# Install the locked project and development dependencies
+uv sync --locked
+
 # Run the full offline automated test suite and generate pytest_report.json
 uv run pytest
 
@@ -31,9 +34,11 @@ uv run python ai_tests/run_llm_eval.py
 Automated validation is split across two workflows:
 
 - **Core CI** (`.github/workflows/ci.yml`) triggers on push and pull requests targeting `main`.
-  It synchronizes dependencies with `uv`, runs Ruff, populates a temporary empty database, and
-  executes Pytest. The `ai_tests/pytest_report.json` report is uploaded as an artifact; the pipeline
-  never commits or pushes reports back to the repository.
+  It runs `uv sync --locked --all-groups`, runs Ruff, populates a temporary empty database, and
+  executes Pytest. The production Docker image omits development dependencies, so Pytest runs in
+  development and CI environments rather than in that image. The `ai_tests/pytest_report.json`
+  report is uploaded as an artifact; the pipeline never commits or pushes reports back to the
+  repository.
 - **LLMOps** (`.github/workflows/mlops.yml`) can be triggered manually, runs weekly, and is
   triggered by changes inside `app/ai/` or `ai_tests/`. Python RAG checks run without credentials;
   the live Groq evaluation is skipped when no API key is configured. The `ai_tests/llm_eval_report.json`
@@ -106,8 +111,10 @@ model responses and API availability; prior results are never reused as a passin
 ## Live Verification from the About Page
 
 The **Run Live Architecture Verification** button runs Pytest, the Groq evaluator, and the RAG
-checks directly inside the application's Python runtime. Current results are saved to
-`st.session_state` and the JSON reports, after which the page reruns to display updated metrics.
+checks directly inside the application's Python runtime when the development dependencies are
+installed. The production Docker image excludes the `dev` group, so Pytest is unavailable there.
+Current results are saved to `st.session_state` and the JSON reports, after which the page reruns
+to display updated metrics.
 Configure one or more Groq keys in Streamlit Secrets for live evaluation; local RAG checks require
 no API key.
 

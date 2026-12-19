@@ -41,7 +41,8 @@ jobs:
           version: latest
 
       - name: Install dependencies
-        run: uv sync --frozen --all-groups
+        run: uv sync --locked --all-groups
+
 
       - name: Check Groq API key availability
         id: groq_secret

@@ -120,9 +120,11 @@ inputs reuse a cached result for up to 300 seconds, reducing repeated token use.
   ```
 
 The **"Run Live Architecture Verification"** button runs Pytest and native
-in-process guardrails concurrently by default and does not call Groq. It reuses
-the latest LLM evaluation report or displays **Cached / Skipped (Fast Mode)**
-when no report exists. To use API tokens for a fresh LLM evaluation, select
+in-process guardrails concurrently by default and does not call Groq when the
+`dev` dependency group is installed. The production Docker image excludes
+development dependencies, so Pytest is unavailable there. It reuses the latest
+LLM evaluation report or displays **Cached / Skipped (Fast Mode)** when no report
+exists. To use API tokens for a fresh LLM evaluation, select
 **Include Live LLM Eval (uses API tokens)** next to the button before
 starting verification. The live evaluator tries Groq first and may fall back to Gemini, using a fast 3-scenario sample (`max_scenarios=3`) with the compact JSON judge (`qwen/qwen3.8-27b -> gemini-3.5-flash`) (or `--scenarios N` in CLI) to avoid free-tier HTTP 429 TPM rate limits. If `python-dotenv` logs a parse warning at startup, ensure `.env` entries contain no spaces around `=` (e.g., `GROQ_API_KEY_1=gsk_...`).
 

@@ -519,6 +519,10 @@ class AboutQualityPage:
             "Real-time engineering telemetry parsed cleanly from automated "
             "integration suites execution gates metrics."
         )
+        st.caption(
+            "Pytest is available only in development environments with the `dev` dependency "
+            "group installed; the production Docker image excludes it."
+        )
         st.markdown("<br>", unsafe_allow_html=True)
 
         controls = st.columns((2, 1))

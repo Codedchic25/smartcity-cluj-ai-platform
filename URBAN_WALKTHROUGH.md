@@ -83,4 +83,7 @@ To verify application resilience in CI/CD pipelines prior to final deployment, m
 
 1. Navigate to **`4_About.py`** in Streamlit.
 2. Inspect the live status cards dynamically parsed from `pytest_report.json`, `rag_guardrails_report.json`, and `llm_eval_report.json` via Pydantic v2 contracts.
-3. Optionally click **Run Live Architecture Verification** (and check **Include Live LLM Eval (uses API tokens)** for full end-to-end provider testing) to re-execute the verification suites on demand.
+3. Optionally click **Run Live Architecture Verification** to re-execute the verification suites
+   on demand. Pytest runs only in development environments with the `dev` dependency group
+   installed; the production Docker image excludes it. Check **Include Live LLM Eval (uses API
+   tokens)** for full end-to-end provider testing.

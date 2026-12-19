@@ -897,10 +897,12 @@ The measured model result is written to `ai_tests/llm_eval_report.json`. A passi
 applies only to that live run and does not guarantee future API availability or model output.
 
 The **Run Live Architecture Verification** button on `pages/4_About.py` runs in fast mode by
-default. A `ThreadPoolExecutor` runs the Pytest suite (`sys.executable -m pytest -q
---disable-warnings`) alongside the native in-process guardrails; this default path makes no
-external Groq calls. The latest LLM evaluation score is reused when its report exists, or shown
-as **Cached / Skipped (Fast Mode)** when no report is available.
+default. In development environments with the `dev` dependency group installed, a
+`ThreadPoolExecutor` runs the Pytest suite (`sys.executable -m pytest -q --disable-warnings`)
+alongside the native in-process guardrails; this default path makes no external Groq calls.
+The production Docker image excludes development dependencies, so Pytest is unavailable there.
+The latest LLM evaluation score is reused when its report exists, or shown as
+**Cached / Skipped (Fast Mode)** when no report is available.
 
 To run the API-backed scenarios, first select **Include Live LLM Eval (uses API tokens)**
 beside the button. Only that opt-in run calls the Groq-to-Gemini provider router and consumes
@@ -949,7 +951,7 @@ Review the script before execution to understand its effects on local files and 
 For a local quality check, execute:
 
 ```powershell
-uv sync
+uv sync --locked
 uv run pytest -v
 uv run ruff check .
 ```
@@ -1026,6 +1028,8 @@ The repository includes tooling intended to improve local development consistenc
 ### Dependency Management
 
 `uv` manages the Python project environment and dependencies.
+The committed `uv.lock` keeps dependency versions reproducible; use `uv sync --locked` for
+environment setup. Pytest and Ruff are part of the `dev` dependency group.
 
 The documented Python version constraint is:
 
@@ -1036,7 +1040,7 @@ Python >=3.12,<3.13
 Synchronize the environment with:
 
 ```powershell
-uv sync
+uv sync --locked
 ```
 
 ### VS Code Configuration
@@ -1107,7 +1111,7 @@ cd smartcity-cluj-ai-platform
 Synchronize the project environment and install the dependencies declared by the project:
 
 ```powershell
-uv sync
+uv sync --locked
 ```
 
 ### 3. Configure Environment Variables
@@ -1284,12 +1288,13 @@ Predictions based on limited or synthetic data should not be interpreted as vali
 **Recommended steps:**
 
 ```powershell
-uv sync
+uv sync --locked
 uv run python --version
 uv run pytest -v
 ```
 
-Confirm that the environment uses the Python version required by the project and that dependency installation completes successfully.
+Confirm that the environment uses the Python version required by the project and that dependency
+installation completes successfully. Pytest requires the `dev` dependency group.
 
 ### Database Initialization Issues
 
